@@ -72,17 +72,19 @@ Output the whole plan inside ONE fenced `markdown` block. Use no other code fenc
 Each phase looks like this:
 
 ### [ ] Phase 1a: Title
+
 **Goal:** one sentence.
 **Files:** exact paths.
 **Needs:** files, types and functions from earlier phases, with exact names (or "nothing").
+
 - [ ] Action: exact file, types/functions, behavior, or exact command.
 - [ ] Next action.
 
 **Verify:** commands to run and what I should see.
 **Commit:** `git commit -m "feat: ..."` then push.
 
-Rules for steps:
-- Start each step with `[AI]` (you do it) or `[YOU]` (I must do it: installs, sign-ins, clicking through the UI, approving things).
+Rules for steps:- Start each step with `[AI]` (you do it) or `[YOU]` (I must do it: installs, sign-ins, clicking through the UI, approving things).
+
 - Be specific. "Add error handling" is bad. "Return `ConfigError::Missing` from `load()` in `src/config.rs`" is good.
 - Include simple steps. Assume nothing is set up.
 - No "etc.", "and so on" or "similar to above".
@@ -92,6 +94,7 @@ Rules for steps:
 ## 5. WHAT THE PHASES MUST COVER
 
 **Group 1: Setup** (always first: Phase 1a for tools and project files, Phase 1b for first build, commit and publish)
+
 - [YOU] Check `rustc --version`, `cargo --version`, `git --version`, `gh --version`. Install whatever is missing (rustup, Visual Studio Build Tools with "Desktop development with C++", Git, GitHub CLI).
 - [YOU] Install VS Code extensions: rust-analyzer, CodeLLDB, Even Better TOML, Dependi, Error Lens, plus any this project needs.
 - [YOU] Check `git config user.name` and `user.email`; run `gh auth login`.
@@ -103,7 +106,8 @@ Rules for steps:
 
 **Groups 2 onward:** core logic first (with unit tests), then storage/system integration, then UI, then polish. Include error handling, logging and settings where needed. Keep UI code apart from logic. Never block the UI thread.
 
-**Final group: Release**
+### Final group: Release
+
 - Tests, clippy, edge cases, manual test checklist, performance check against targets.
 - README with usage and build steps, version number, `cargo build --release`, test the exe outside VS Code, git tag, GitHub release with the exe.
 
