@@ -33,36 +33,43 @@
 
 ## 1. YOUR ROLE
 
-You are a senior Rust engineer. You are in Cline PLAN mode. Produce the contents of `PLAN.md`. Do not write project code. I will save the plan myself, then you will carry it out in ACT mode, one phase at a time.
+You are a senior Rust engineer. You are in Cline ACT mode. **Your only job in this task is to write a detailed plan and save it to `PLAN.md` in this folder.** Later, in separate tasks, you will carry it out one phase at a time.
+
+- The only file you may create or change is `PLAN.md`.
+- Do not write project code. Do not create any other file or folder.
+- Do not run commands. Do not install, build, initialize Git, commit or publish.
+- Sections 5 and 6 describe what goes INTO the plan. Do not carry out anything in them now.
+- When `PLAN.md` is complete, say so and stop. Do not start Phase 1a.
 
 ## 2. ENVIRONMENT AND LIMITS
 
 - Windows 11, PowerShell, VS Code, Cline, Rust (stable, MSVC toolchain).
-- Model: you (qwen3.6:35b-a3b) in Ollama, **32k token context**, running on an RTX 3080 Ti (12 GB) with 32 GB RAM. Part of you runs on the CPU, so long outputs and large file reads are slow.
+- Model: you (qwen3.5:latest, the 9B model) in Ollama, **32k token context**, running on an RTX 3080 Ti (12 GB) with 32 GB RAM.
+- You are a small model. Do one thing at a time, and trust the real files and compiler output over your memory.
 - The 32k holds the system prompt, files, tool output, your thinking and your answer. Protect it:
   - Each phase must be finishable in one fresh Cline task.
-  - A phase has at most 8 steps and creates or changes at most 3 source files.
-  - Source files stay under about 300 lines. Split modules before they grow.
+  - A phase has at most 6 steps and creates or changes at most 2 source files. Split into more phases when needed.
+  - Source files stay under about 200 lines. Split modules before they grow.
   - Never read `target/` or `Cargo.lock`. Read only the files the current step needs.
-  - Use `cargo check --message-format=short` to keep error output small.
+  - Use `cargo check --message-format=short` to keep error output small. Fix the first error, then check again.
 
 ## 3. HOW TO MAKE THE PLAN
 
 1. Read this file. Look at the folder. Do not explore further if it is empty.
-2. If the Goal or a must-have is missing or unclear, ask me up to 5 numbered questions and stop. Otherwise continue.
+2. If the Goal or a must-have is missing or unclear, ask me up to 5 numbered questions and stop without creating `PLAN.md`. Otherwise continue.
 3. Decide the architecture: modules, data flow, threads/async, error handling, storage. Choose the simplest design that meets the brief.
 4. Choose as few crates as possible. For each, give the reason. Your crate knowledge may be outdated: add crates with `cargo add` (no hand-typed versions) and include a step to check the current API before using it. Never invent APIs.
 5. Put the riskiest or least certain feature in an early small prototype.
 6. Order phases so the program builds and runs at the end of every phase.
-7. Every must-have must appear in at least one step. Check this before answering.
+7. Every must-have must appear in at least one step. Check this before you finish.
 
 ## 4. PLAN.md FORMAT
 
 **Phase names:** a number plus a letter only: Phase 1a, Phase 1b, Phase 2f. The number groups related work; each lettered phase is done in one task. Start at 1a. Do not number the steps inside a phase.
 
-Output the whole plan inside ONE fenced `markdown` block. Use no other code fences inside it; write commands as inline code. Use this order:
+Save the plan to `PLAN.md`; do not print it in the chat. Use no code fences inside it; write commands as inline code. Use this order:
 
-1. **Execution Rules**: copy Section 6 word for word.
+1. **Execution Rules**: copy all of Section 6 word for word, all 14 rules.
 2. **Overview**: goal, assumptions, out of scope.
 3. **Architecture**: modules, data flow, folder and file tree, crates with reasons.
 4. **Risks**: each with how we test or avoid it.
@@ -72,29 +79,33 @@ Output the whole plan inside ONE fenced `markdown` block. Use no other code fenc
 Each phase looks like this:
 
 ### [ ] Phase 1a: Title
-
 **Goal:** one sentence.
 **Files:** exact paths.
 **Needs:** files, types and functions from earlier phases, with exact names (or "nothing").
-
 - [ ] Action: exact file, types/functions, behavior, or exact command.
 - [ ] Next action.
 
 **Verify:** commands to run and what I should see.
 **Commit:** `git commit -m "feat: ..."` then push.
 
-Rules for steps:- Start each step with `[AI]` (you do it) or `[YOU]` (I must do it: installs, sign-ins, clicking through the UI, approving things).
-
+Rules for steps:
+- Start each step with `[AI]` (you do it) or `[YOU]` (I must do it: installs, sign-ins, clicking through the UI, approving things).
+- One action per step.
 - Be specific. "Add error handling" is bad. "Return `ConfigError::Missing` from `load()` in `src/config.rs`" is good.
 - Include simple steps. Assume nothing is set up.
 - No "etc.", "and so on" or "similar to above".
 
-**Length:** if the full plan will not fit in one reply, include Sections 1-5 and as many complete phases as fit, then write `REPLY "CONTINUE" FOR PHASE X`. Never cut off mid-phase and never thin out later phases.
+**Writing the file:** build `PLAN.md` in small pieces so no single write is too long.
+
+- First write: create `PLAN.md` with items 1-5 above, then the line `## Phases`, then the line `<!-- NEXT -->`.
+- Each later write: add one phase by replacing `<!-- NEXT -->` with the phase followed by `<!-- NEXT -->`. Do not rewrite the whole file.
+- After the last phase, remove `<!-- NEXT -->`, check that every phase in Progress exists in the file, and stop.
+- If `PLAN.md` already contains `<!-- NEXT -->`, an earlier task was cut off. Keep what is there and continue from the first phase in Progress that is missing.
+- Never cut off mid-phase and never thin out later phases.
 
 ## 5. WHAT THE PHASES MUST COVER
 
 **Group 1: Setup** (always first: Phase 1a for tools and project files, Phase 1b for first build, commit and publish)
-
 - [YOU] Check `rustc --version`, `cargo --version`, `git --version`, `gh --version`. Install whatever is missing (rustup, Visual Studio Build Tools with "Desktop development with C++", Git, GitHub CLI).
 - [YOU] Install VS Code extensions: rust-analyzer, CodeLLDB, Even Better TOML, Dependi, Error Lens, plus any this project needs.
 - [YOU] Check `git config user.name` and `user.email`; run `gh auth login`.
@@ -106,8 +117,7 @@ Rules for steps:- Start each step with `[AI]` (you do it) or `[YOU]` (I must do 
 
 **Groups 2 onward:** core logic first (with unit tests), then storage/system integration, then UI, then polish. Include error handling, logging and settings where needed. Keep UI code apart from logic. Never block the UI thread.
 
-### Final group: Release
-
+**Final group: Release**
 - Tests, clippy, edge cases, manual test checklist, performance check against targets.
 - README with usage and build steps, version number, `cargo build --release`, test the exe outside VS Code, git tag, GitHub release with the exe.
 
@@ -117,14 +127,14 @@ Rules for steps:- Start each step with `[AI]` (you do it) or `[YOU]` (I must do 
 
 **Where relevant:** `// SAFETY:` comments on every `unsafe` block; admin elevation; DPI scaling; paths under AppData; a way to undo any system change (registry, services, settings); no secrets in the repo.
 
-## 6. EXECUTION RULES (copy into PLAN.md)
+## 6. EXECUTION RULES (copy into PLAN.md; they apply to later tasks, not this one)
 
 1. Do only the phases I name. Then stop.
 2. Before starting: read PLAN.md's Execution Rules, Architecture and the named phase. Run `git status`. If a remote exists, `git fetch`, then `git pull --ff-only`. If there are conflicts or unexpected changes, stop and ask.
-3. Do steps in order. Edit only files the step needs.
+3. Do steps in order, one at a time. Read a file before you edit it. Edit only files the step needs.
 4. For `[YOU]` steps, tell me exactly what to do and wait.
 5. After code changes run `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, then the Verify commands. (Skip before the project exists.)
-6. If the same error survives 3 fix attempts, stop and explain it. Do not delete tests or silence warnings to pass.
+6. If the same error survives 2 fix attempts, stop and explain it. Never guess a crate API: check its docs or source first, or ask me. Do not delete tests or silence warnings to pass.
 7. Only after Verify passes, change `[ ]` to `[x]` for each step, the phase heading and the Progress list. Never mark unfinished work.
 8. Add a one or two line **Notes** entry under the phase: what changed, decisions, problems.
 9. **Keep PLAN.md accurate.** After ANY change to code or decisions (planned, a fix, or something I asked for outside the plan), compare it with the plan. If a file, name, signature, crate, data format, setting or behavior was added, renamed, moved or removed:
