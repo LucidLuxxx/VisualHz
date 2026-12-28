@@ -1,14 +1,16 @@
 //! Raw Input mouse capture on its own thread.
 
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::Arc;
 use std::thread;
 use std::time::Instant;
 
 use windows::Win32::Foundation::POINT;
 use windows::Win32::UI::Input::{
-    GetRawInputData, HRAWINPUT, MOUSE_MOVE_ABSOLUTE, RAWINPUT, RAWINPUTDEVICE, RAWINPUTHEADER,
-    RID_INPUT, RIDEV_INPUTSINK, RIM_TYPEMOUSE, RegisterRawInputDevices,
+    GetRawInputData, RegisterRawInputDevices, HRAWINPUT, MOUSE_MOVE_ABSOLUTE, RAWINPUT,
+    RAWINPUTDEVICE, RAWINPUTHEADER, RIDEV_INPUTSINK, RID_INPUT, RIM_TYPEMOUSE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DispatchMessageW, GetCursorPos, GetMessageW, HWND_MESSAGE, MSG,
@@ -25,13 +27,13 @@ pub struct Report {
 }
 
 /// Starts the capture thread. Returns an error if Raw Input cannot be set up.
-pub fn start() -> std::result::Result<Receiver<Report>, String> {
+pub fn start(paused: Arc<AtomicBool>) -> std::result::Result<Receiver<Report>, String> {
     let (report_tx, report_rx) = mpsc::channel();
     let (ready_tx, ready_rx) = mpsc::channel();
     thread::spawn(move || match register() {
         Ok(()) => {
             let _ = ready_tx.send(Ok(()));
-            message_loop(&report_tx);
+            message_loop(&report_tx, &paused);
         }
         Err(e) => {
             let _ = ready_tx.send(Err(format!("Raw Input setup failed: {e}")));
@@ -97,11 +99,11 @@ pub fn re_register() -> std::result::Result<(), String> {
 }
 
 /// Blocks on the message queue, so each report is stamped as soon as it arrives.
-fn message_loop(tx: &Sender<Report>) {
+fn message_loop(tx: &Sender<Report>, paused: &AtomicBool) {
     let mut msg = MSG::default();
     // SAFETY: `msg` is a valid, writable MSG for the whole loop.
     while unsafe { GetMessageW(&mut msg, None, 0, 0) }.0 > 0 {
-        if msg.message == WM_INPUT {
+        if msg.message == WM_INPUT && !paused.load(Ordering::Relaxed) {
             let time = Instant::now();
             let report = read_report(HRAWINPUT(msg.lParam.0 as *mut c_void), time);
             if let Some(report) = report {

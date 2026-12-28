@@ -1,11 +1,15 @@
 //! App state and the per-frame update.
 
 use std::sync::mpsc::Receiver;
-use std::time::Instant;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
+use std::time::{Duration, Instant};
 
 use eframe::egui;
 
-use crate::capture::{self, Report, re_register};
+use crate::capture::{self, re_register, Report};
 use crate::chart::History;
 use crate::clock::Clock;
 use crate::draw;
@@ -15,6 +19,7 @@ use crate::trail::{Dot, Trail};
 
 pub struct TailHz {
     reports: Receiver<Report>,
+    capture_paused: Arc<AtomicBool>,
     tracker: RateTracker,
     current: Option<f64>,
     trail: Trail,
@@ -26,8 +31,10 @@ pub struct TailHz {
 impl TailHz {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Result<Self, String> {
         cc.egui_ctx.set_theme(egui::Theme::Dark);
+        let capture_paused = Arc::new(AtomicBool::new(false));
         Ok(Self {
-            reports: capture::start()?,
+            reports: capture::start(Arc::clone(&capture_paused))?,
+            capture_paused,
             tracker: RateTracker::default(),
             current: None,
             trail: Trail::default(),
@@ -63,6 +70,8 @@ impl eframe::App for TailHz {
         let space = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Space));
         if space {
             self.clock.toggle(Instant::now());
+            self.capture_paused
+                .store(self.clock.is_frozen(), Ordering::Relaxed);
             if !self.clock.is_frozen() {
                 self.tracker.restart();
             }
@@ -96,7 +105,10 @@ impl eframe::App for TailHz {
         );
         panel::controls(ui.ctx(), self.clock.is_frozen(), fullscreen);
 
-        // Keep drawing every screen refresh.
-        ui.ctx().request_repaint();
+        // The trail and readouts animate only while running. Window events still
+        // repaint while frozen to update dot positions as the window moves.
+        if !self.clock.is_frozen() {
+            ui.ctx().request_repaint_after(Duration::from_millis(16));
+        }
     }
 }
