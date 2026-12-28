@@ -42,7 +42,7 @@ pub fn start() -> std::result::Result<Receiver<Report>, String> {
             let _ = ready_tx.send(Err(format!("Raw Input setup failed: {e}")));
         }
     });
-    let _ = ready_rx.recv().map_err(|e| e.to_string());
+    ready_rx.recv().map_err(|e| e.to_string())??;
     Ok(report_rx)
 }
 
