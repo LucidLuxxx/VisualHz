@@ -1,7 +1,7 @@
 mod capture;
 
 fn main() -> std::result::Result<(), String> {
-    let reports = capture::start()?;
+    let reports = capture::start().map_err(|error| error.to_string())?;
     println!("Move the mouse. Press Ctrl+C to stop.");
     let mut count = 0u32;
     let mut since = std::time::Instant::now();
