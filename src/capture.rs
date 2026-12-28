@@ -15,11 +15,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WINDOW_EX_STYLE, WINDOW_STYLE, WM_INPUT,
 };
 
-/// Helper to convert &str to *const u16 for PCWSTR parameter.
-fn pcwstr(s: &str) -> windows::core::PCWSTR {
-    windows::core::PCWSTR(s.as_ptr() as _)
-}
-
 /// One mouse movement report.
 pub struct Report {
     /// When the report was read.
@@ -53,8 +48,8 @@ fn register() -> std::result::Result<(), String> {
     unsafe {
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
-            pcwstr("STATIC"),
-            pcwstr("TailHz input"),
+            windows::core::w!("STATIC"),
+            windows::core::w!("TailHz input"),
             WINDOW_STYLE::default(),
             0,
             0,
