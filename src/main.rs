@@ -11,10 +11,24 @@ mod rate;
 mod trail;
 
 fn main() -> eframe::Result {
+    let icon = image::load_from_memory_with_format(
+        include_bytes!("../assets/visualhz.ico"),
+        image::ImageFormat::Ico,
+    )
+    .map_err(|error| eframe::Error::AppCreation(Box::new(error)))?
+    .into_rgba8();
+    let (width, height) = icon.dimensions();
+    let icon = eframe::egui::IconData {
+        rgba: icon.into_raw(),
+        width,
+        height,
+    };
+
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_inner_size([1100.0, 700.0])
-            .with_title("Visual Hz"),
+            .with_title("Visual Hz")
+            .with_icon(icon),
         ..Default::default()
     };
     eframe::run_native(
