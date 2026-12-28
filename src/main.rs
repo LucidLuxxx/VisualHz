@@ -3,7 +3,9 @@
 
 mod app;
 mod capture;
+mod draw;
 mod rate;
+mod trail;
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
