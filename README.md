@@ -1,12 +1,12 @@
-# TailHz
+# Visual Hz
 
-TailHz is a Windows desktop app that shows how a mouse's polling rate affects the input your computer actually receives.
+Visual Hz is a Windows desktop app that shows how a mouse's polling rate affects the input your computer actually receives.
 
 ## What it's for
 
 A mouse reports its movement to the computer many times per second. This is its polling rate, measured in hertz (Hz). A 1000 Hz mouse can send up to 1000 reports per second, compared with 125 at 125 Hz.
 
-TailHz makes that difference visible. Move your mouse to see each report as a dot, and watch the measured rate. Use it to:
+Visual Hz makes that difference visible. Move your mouse to see each report as a dot, and watch the measured rate. Use it to:
 
 - Compare polling rate settings such as 125, 500, 1000 and 8000 Hz
 - Check that your mouse gets close to the rate you selected
@@ -23,11 +23,11 @@ TailHz makes that difference visible. Move your mouse to see each report as a do
 
 ## How it works
 
-TailHz reads mouse reports through Windows Raw Input, because ordinary cursor movement events can merge several reports into one.
+Visual Hz reads mouse reports through Windows Raw Input, because ordinary cursor movement events can merge several reports into one.
 
 A mouse only sends reports while it's moving, so **keep it moving** to get a meaningful reading. Idle gaps are left out of the average.
 
-TailHz only reads mouse input. It doesn't change your polling rate or any system setting, saves nothing, uses no network and needs no administrator rights. To change the polling rate, use your mouse's own software or onboard controls.
+Visual Hz only reads mouse input. It doesn't change your polling rate or any system setting, saves nothing, uses no network and needs no administrator rights. To change the polling rate, use your mouse's own software or onboard controls.
 
 ## Requirements
 

@@ -18,7 +18,7 @@ use crate::panel;
 use crate::rate::RateTracker;
 use crate::trail::{Dot, Trail, LIFETIME};
 
-pub struct TailHz {
+pub struct VisualHz {
     reports: Receiver<Report>,
     capture_window: HWND,
     capture_paused: Arc<AtomicBool>,
@@ -30,7 +30,7 @@ pub struct TailHz {
     last_fullscreen: Option<bool>,
 }
 
-impl TailHz {
+impl VisualHz {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Result<Self, String> {
         cc.egui_ctx.set_theme(egui::Theme::Dark);
         let capture_paused = Arc::new(AtomicBool::new(false));
@@ -81,7 +81,7 @@ fn needs_animation(trail: &Trail, history: &History, now: f64) -> bool {
             .any(|(time, hz)| hz.is_some() && now - time <= SECONDS)
 }
 
-impl eframe::App for TailHz {
+impl eframe::App for VisualHz {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let space = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Space));
         if space {

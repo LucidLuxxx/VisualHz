@@ -14,12 +14,12 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_inner_size([1100.0, 700.0])
-            .with_title("TailHz"),
+            .with_title("Visual Hz"),
         ..Default::default()
     };
     eframe::run_native(
-        "TailHz",
+        "Visual Hz",
         options,
-        Box::new(|cc| Ok(Box::new(app::TailHz::new(cc)?))),
+        Box::new(|cc| Ok(Box::new(app::VisualHz::new(cc)?))),
     )
 }

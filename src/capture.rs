@@ -57,7 +57,7 @@ fn register() -> std::result::Result<HWND, String> {
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             windows::core::w!("STATIC"),
-            windows::core::w!("TailHz input"),
+            windows::core::w!("Visual Hz input"),
             WINDOW_STYLE::default(),
             0,
             0,
