@@ -25,6 +25,8 @@ Visual Hz makes that difference visible. Move your mouse to see each report as a
 
 Visual Hz reads mouse reports through Windows Raw Input, because ordinary cursor movement events can merge several reports into one.
 
+The desktop window uses eframe's Glow (OpenGL) renderer to avoid mouse-movement stutter on Windows.
+
 A mouse only sends reports while it's moving, so **keep it moving** to get a meaningful reading. Idle gaps are left out of the average.
 
 Visual Hz only reads mouse input. It doesn't change your polling rate or any system setting, saves nothing, uses no network and needs no administrator rights. To change the polling rate, use your mouse's own software or onboard controls.
