@@ -1,7 +1,8 @@
 //! Custom painting.
 
-use eframe::egui::{self, Color32, Mesh, Painter, Pos2, Rect, Vec2};
+use eframe::egui::{self, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Stroke, Vec2};
 
+use crate::chart::{History, SECONDS};
 use crate::trail::{Trail, opacity};
 
 const DOT_COLOR: Color32 = Color32::from_rgb(90, 220, 255);
@@ -25,4 +26,33 @@ pub fn dots(ctx: &egui::Context, painter: &Painter, trail: &Trail, now: f64) {
         mesh.add_colored_rect(Rect::from_min_size(min, Vec2::splat(1.0 / scale)), color);
     }
     painter.add(mesh);
+}
+
+/// Draws the rate history as a line with its Y axis maximum.
+pub fn chart(ui: &mut egui::Ui, history: &History, now: f64) {
+    let (area, _) = ui.allocate_exact_size(Vec2::new(280.0, 100.0), egui::Sense::hover());
+    let painter = ui.painter_at(area);
+    painter.rect_filled(area, 6.0, Color32::from_black_alpha(120));
+    let top = history.y_max();
+    let point = |time: f64, hz: f64| {
+        Pos2::new(
+            area.right() - ((now - time) / SECONDS) as f32 * area.width(),
+            area.bottom() - (hz / top) as f32 * area.height(),
+        )
+    };
+    let mut previous = None;
+    for &(time, hz) in &history.points {
+        let next = hz.map(|hz| point(time, hz));
+        if let (Some(a), Some(b)) = (previous, next) {
+            painter.line_segment([a, b], Stroke::new(1.5, DOT_COLOR));
+        }
+        previous = next;
+    }
+    painter.text(
+        area.left_top() + Vec2::new(6.0, 4.0),
+        Align2::LEFT_TOP,
+        format!("{top:.0} Hz"),
+        FontId::proportional(11.0),
+        Color32::GRAY,
+    );
 }

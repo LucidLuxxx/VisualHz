@@ -6,6 +6,7 @@ use std::time::Instant;
 use eframe::egui;
 
 use crate::capture::{self, Report};
+use crate::chart::History;
 use crate::clock::Clock;
 use crate::draw;
 use crate::rate::RateTracker;
@@ -17,6 +18,7 @@ pub struct TailHz {
     current: Option<f64>,
     trail: Trail,
     clock: Clock,
+    history: History,
 }
 
 impl TailHz {
@@ -28,6 +30,7 @@ impl TailHz {
             current: None,
             trail: Trail::default(),
             clock: Clock::new(Instant::now()),
+            history: History::default(),
         })
     }
 
@@ -47,6 +50,8 @@ impl TailHz {
         }
         self.current = self.tracker.current(Instant::now());
         self.trail.expire(self.clock.seconds(Instant::now()));
+        self.history
+            .push(self.clock.seconds(Instant::now()), self.current);
     }
 }
 
@@ -56,7 +61,7 @@ impl eframe::App for TailHz {
         if space {
             self.clock.toggle(Instant::now());
             if !self.clock.is_frozen() {
-                self.tracker = RateTracker::default();
+                self.tracker.restart();
             }
         }
         self.receive();
@@ -69,6 +74,7 @@ impl eframe::App for TailHz {
                 .map_or("--".to_owned(), |hz| format!("{hz:.0}"));
             ui.label(egui::RichText::new(format!("{current} Hz")).size(64.0));
             ui.label(format!("Peak {:.0} Hz", self.tracker.peak()));
+            draw::chart(ui, &self.history, now);
         });
 
         // Keep drawing every screen refresh.
