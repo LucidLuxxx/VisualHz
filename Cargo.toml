@@ -6,3 +6,6 @@ edition = "2021"
 [dependencies]
 eframe = "0.38"
 windows = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input"] }
+
+[build-dependencies]
+winres = "0.1"
