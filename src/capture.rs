@@ -82,6 +82,25 @@ fn register() -> std::result::Result<(), String> {
     }
 }
 
+/// Re-registers Raw Input to ensure we continue receiving events in fullscreen mode.
+/// eframe takes over Raw Input handling when it enters fullscreen, so we need to re-register
+/// periodically to stay ahead of it. This function should be called from the main thread
+/// whenever the window state changes.
+pub fn re_register() -> std::result::Result<(), String> {
+    // Create a fresh registration - Windows allows multiple registrations and will use
+    // whichever device was registered last for events on this system-wide input sink.
+    let device = RAWINPUTDEVICE {
+        usUsagePage: 0x01, // generic desktop
+        usUsage: 0x02,     // mouse
+        dwFlags: RIDEV_INPUTSINK,
+        hwndTarget: HWND_MESSAGE, // Use HWND_MESSAGE which our message window responds to
+    };
+    match unsafe { RegisterRawInputDevices(&[device], size_of::<RAWINPUTDEVICE>() as u32) } {
+        Ok(_) => Ok(()),
+        Err(h) => Err(format!("Re-register Raw Input failed: {}", h)),
+    }
+}
+
 /// Blocks on the message queue, so each report is stamped as soon as it arrives.
 fn message_loop(tx: &Sender<Report>) {
     let mut msg = MSG::default();

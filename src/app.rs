@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use eframe::egui;
 
-use crate::capture::{self, Report};
+use crate::capture::{self, Report, re_register};
 use crate::chart::History;
 use crate::clock::Clock;
 use crate::draw;
@@ -20,6 +20,7 @@ pub struct TailHz {
     trail: Trail,
     clock: Clock,
     history: History,
+    last_fullscreen: Option<bool>,
 }
 
 impl TailHz {
@@ -32,6 +33,7 @@ impl TailHz {
             trail: Trail::default(),
             clock: Clock::new(Instant::now()),
             history: History::default(),
+            last_fullscreen: Some(false), // eframe starts in windowed mode
         })
     }
 
@@ -66,6 +68,13 @@ impl eframe::App for TailHz {
             }
         }
         let fullscreen = ui.input(|i| i.viewport().fullscreen.unwrap_or(false));
+
+        // Re-register Raw Input when entering or exiting fullscreen to handle eframe taking over input
+        if let Some(previous) = self.last_fullscreen.replace(fullscreen) {
+            if fullscreen != previous {
+                let _ = re_register();
+            }
+        }
         if fullscreen && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
             ui.ctx()
                 .send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
