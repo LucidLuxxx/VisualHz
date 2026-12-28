@@ -6,6 +6,7 @@ mod capture;
 mod chart;
 mod clock;
 mod draw;
+mod panel;
 mod rate;
 mod trail;
 

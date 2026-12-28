@@ -9,6 +9,7 @@ use crate::capture::{self, Report};
 use crate::chart::History;
 use crate::clock::Clock;
 use crate::draw;
+use crate::panel;
 use crate::rate::RateTracker;
 use crate::trail::{Dot, Trail};
 
@@ -64,18 +65,27 @@ impl eframe::App for TailHz {
                 self.tracker.restart();
             }
         }
+        let fullscreen = ui.input(|i| i.viewport().fullscreen.unwrap_or(false));
+        if fullscreen && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
+        }
         self.receive();
 
         egui::CentralPanel::default().show(ui, |ui| {
             let now = self.clock.seconds(Instant::now());
             draw::dots(ui.ctx(), ui.painter(), &self.trail, now);
-            let current = self
-                .current
-                .map_or("--".to_owned(), |hz| format!("{hz:.0}"));
-            ui.label(egui::RichText::new(format!("{current} Hz")).size(64.0));
-            ui.label(format!("Peak {:.0} Hz", self.tracker.peak()));
-            draw::chart(ui, &self.history, now);
         });
+
+        let now = self.clock.seconds(Instant::now());
+        panel::readouts(
+            ui.ctx(),
+            &self.history,
+            now,
+            self.current,
+            self.tracker.peak(),
+        );
+        panel::controls(ui.ctx(), self.clock.is_frozen(), fullscreen);
 
         // Keep drawing every screen refresh.
         ui.ctx().request_repaint();
