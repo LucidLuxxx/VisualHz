@@ -3,6 +3,7 @@
 
 mod app;
 mod capture;
+mod clock;
 mod draw;
 mod rate;
 mod trail;

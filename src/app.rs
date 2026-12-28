@@ -6,6 +6,7 @@ use std::time::Instant;
 use eframe::egui;
 
 use crate::capture::{self, Report};
+use crate::clock::Clock;
 use crate::draw;
 use crate::rate::RateTracker;
 use crate::trail::{Dot, Trail};
@@ -15,7 +16,7 @@ pub struct TailHz {
     tracker: RateTracker,
     current: Option<f64>,
     trail: Trail,
-    started: Instant,
+    clock: Clock,
 }
 
 impl TailHz {
@@ -26,32 +27,42 @@ impl TailHz {
             tracker: RateTracker::default(),
             current: None,
             trail: Trail::default(),
-            started: Instant::now(),
+            clock: Clock::new(Instant::now()),
         })
     }
 
     fn receive(&mut self) {
-        let started = self.started;
-        let seconds = |at: Instant| at.saturating_duration_since(started).as_secs_f64();
+        if self.clock.is_frozen() {
+            // Throw away reports so nothing on screen changes.
+            while self.reports.try_recv().is_ok() {}
+            return;
+        }
         while let Ok(report) = self.reports.try_recv() {
             self.tracker.add(report.time);
             self.trail.add(Dot {
-                born: seconds(report.time),
+                born: self.clock.seconds(report.time),
                 x: report.x,
                 y: report.y,
             });
         }
         self.current = self.tracker.current(Instant::now());
-        self.trail.expire(seconds(Instant::now()));
+        self.trail.expire(self.clock.seconds(Instant::now()));
     }
 }
 
 impl eframe::App for TailHz {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let space = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Space));
+        if space {
+            self.clock.toggle(Instant::now());
+            if !self.clock.is_frozen() {
+                self.tracker.restart();
+            }
+        }
         self.receive();
 
         egui::CentralPanel::default().show(ui, |ui| {
-            let now = self.started.elapsed().as_secs_f64();
+            let now = self.clock.seconds(Instant::now());
             draw::dots(ui.ctx(), ui.painter(), &self.trail, now);
             let current = self
                 .current

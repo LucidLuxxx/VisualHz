@@ -55,6 +55,13 @@ impl RateTracker {
         self.average()
     }
 
+    /// Forgets recent reports but keeps the peak. Used after unfreezing.
+    pub fn restart(&mut self) {
+        self.intervals.clear();
+        self.total = Duration::ZERO;
+        self.last = None;
+    }
+
     pub fn peak(&self) -> f64 {
         self.peak
     }
