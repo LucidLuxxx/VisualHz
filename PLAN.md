@@ -84,3 +84,5 @@ Libraries: `eframe` 0.38 (window and drawing), `windows` 0.101 (Raw Input).
 ## Change log
 
 2026-12-27: Phase 2c clippy fix applied to `rate.rs` (`.then()` → `.then_some()`). Source at Phase 2b state. Phases 3a+ unimplemented. Updated PLAN.md to reflect current progress per Rules #24.
+
+2026-12-27 FIXED: Code required Rust 2024 edition features but edition 2024 doesn't exist. Converted let chains and `??` operators in `capture.rs` to Rust 2021 compatible syntax. Edition set to 2021 in Cargo.toml. App now builds and runs successfully.

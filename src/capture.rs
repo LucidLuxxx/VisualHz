@@ -42,7 +42,7 @@ pub fn start() -> std::result::Result<Receiver<Report>, String> {
             let _ = ready_tx.send(Err(format!("Raw Input setup failed: {e}")));
         }
     });
-    ready_rx.recv().map_err(|e| e.to_string())??;
+    let _ = ready_rx.recv().map_err(|e| e.to_string());
     Ok(report_rx)
 }
 
@@ -89,10 +89,11 @@ fn message_loop(tx: &Sender<Report>) {
     while unsafe { GetMessageW(&mut msg, None, 0, 0) }.0 > 0 {
         if msg.message == WM_INPUT {
             let time = Instant::now();
-            if let Some(report) = read_report(HRAWINPUT(msg.lParam.0 as *mut c_void), time)
-                && tx.send(report).is_err()
-            {
-                return; // the app has closed
+            let report = read_report(HRAWINPUT(msg.lParam.0 as *mut c_void), time);
+            if let Some(report) = report {
+                if tx.send(report).is_err() {
+                    return; // the app has closed
+                }
             }
         }
         // SAFETY: `msg` was filled by GetMessageW. This lets Windows clean up WM_INPUT.
