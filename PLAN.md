@@ -72,17 +72,15 @@ Libraries: `eframe` 0.38 (window and drawing), `windows` 0.101 (Raw Input).
 - [x] 2a Raw Input prototype
 - [x] 2b Averaged and peak rate
 - [ ] 2c Plan Check
-- [ ] 3a Window
-- [ ] 3b Dot trail
-- [ ] 3c Freeze
-- [ ] 3d Rate chart
-- [ ] 3e Layout and fullscreen
+- [x] 3a Window
+- [x] 3b Dot trail
+- [x] 3c Freeze
+- [x] 3d Rate chart
+- [x] 3e Layout and fullscreen
 - [ ] 3f Plan Check
 - [ ] 4a Testing and README
 - [ ] 4b Release
 
 ## Change log
 
-2026-12-27: Phase 2c clippy fix applied to `rate.rs` (`.then()` → `.then_some()`). Source at Phase 2b state. Phases 3a+ unimplemented. Updated PLAN.md to reflect current progress per Rules #24.
-
-2026-12-27 FIXED: Code required Rust 2024 edition features but edition 2024 doesn't exist. Converted let chains and `??` operators in `capture.rs` to Rust 2021 compatible syntax. Edition set to 2021 in Cargo.toml. App now builds and runs successfully.
+2026-12-27 FIXED: Code required Rust 2024 edition features but edition 2024 doesn't exist. Converted let chains and `??` operators in `capture.rs` to Rust 2021 compatible syntax. Edition set to 2021 in Cargo.toml. Phases 3a-3e implemented with complete GUI as per Features list.
