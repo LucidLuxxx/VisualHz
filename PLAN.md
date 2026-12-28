@@ -46,7 +46,7 @@ A capture thread reads Raw Input, timestamps each report, records the cursor pos
 Libraries: `eframe` 0.38 (window and drawing), `windows` 0.101 (Raw Input).
 
 | File (in `src`) | Holds | Added in |
-|---|---|---|
+| --- | --- | --- |
 | `main.rs` | window setup | 2a |
 | `capture.rs` | `start()`, `Report { time, x, y }` | 2a |
 | `rate.rs` | `RateTracker`: `add`, `current`, `peak`, `restart` (3c) | 2b |
