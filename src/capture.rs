@@ -5,10 +5,10 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::Instant;
 
-use windows::Win32::Foundation::POINT;
+use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::UI::Input::{
-    GetRawInputData, HRAWINPUT, MOUSE_MOVE_ABSOLUTE, RAWINPUT, RAWINPUTDEVICE, RAWINPUTHEADER,
-    RID_INPUT, RIDEV_INPUTSINK, RIM_TYPEMOUSE, RegisterRawInputDevices,
+    GetRawInputData, RegisterRawInputDevices, HRAWINPUT, MOUSE_MOVE_ABSOLUTE, RAWINPUT,
+    RAWINPUTDEVICE, RAWINPUTHEADER, RIDEV_INPUTSINK, RID_INPUT, RIM_TYPEMOUSE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DispatchMessageW, GetCursorPos, GetMessageW, HWND_MESSAGE, MSG,
@@ -25,24 +25,24 @@ pub struct Report {
 }
 
 /// Starts the capture thread. Returns an error if Raw Input cannot be set up.
-pub fn start() -> std::result::Result<Receiver<Report>, String> {
+pub fn start() -> std::result::Result<(Receiver<Report>, HWND), String> {
     let (report_tx, report_rx) = mpsc::channel();
-    let (ready_tx, ready_rx) = mpsc::channel();
+    let (ready_tx, ready_rx) = mpsc::channel::<std::result::Result<isize, String>>();
     thread::spawn(move || match register() {
-        Ok(()) => {
-            let _ = ready_tx.send(Ok(()));
+        Ok(hwnd) => {
+            let _ = ready_tx.send(Ok(hwnd.0 as isize));
             message_loop(&report_tx);
         }
         Err(e) => {
             let _ = ready_tx.send(Err(format!("Raw Input setup failed: {e}")));
         }
     });
-    ready_rx.recv().map_err(|e| e.to_string())??;
-    Ok(report_rx)
+    let hwnd = HWND(ready_rx.recv().map_err(|e| e.to_string())?? as *mut c_void);
+    Ok((report_rx, hwnd))
 }
 
 /// Creates a hidden message-only window and registers the mouse to it.
-fn register() -> std::result::Result<(), String> {
+fn register() -> std::result::Result<HWND, String> {
     // SAFETY: "STATIC" is a built-in window class and all pointers are valid.
     // The window belongs to this thread, which also runs its message loop.
     unsafe {
@@ -71,7 +71,7 @@ fn register() -> std::result::Result<(), String> {
             hwndTarget: hwnd,
         };
         match RegisterRawInputDevices(&[device], size_of::<RAWINPUTDEVICE>() as u32) {
-            Ok(_) => Ok(()),
+            Ok(_) => Ok(hwnd),
             Err(h) => Err(format!("RegisterRawInputDevices failed: {}", h)),
         }
     }
@@ -81,14 +81,12 @@ fn register() -> std::result::Result<(), String> {
 /// eframe takes over Raw Input handling when it enters fullscreen, so we need to re-register
 /// periodically to stay ahead of it. This function should be called from the main thread
 /// whenever the window state changes.
-pub fn re_register() -> std::result::Result<(), String> {
-    // Create a fresh registration - Windows allows multiple registrations and will use
-    // whichever device was registered last for events on this system-wide input sink.
+pub fn re_register(hwnd: HWND) -> std::result::Result<(), String> {
     let device = RAWINPUTDEVICE {
         usUsagePage: 0x01, // generic desktop
         usUsage: 0x02,     // mouse
         dwFlags: RIDEV_INPUTSINK,
-        hwndTarget: HWND_MESSAGE, // Use HWND_MESSAGE which our message window responds to
+        hwndTarget: hwnd,
     };
     match unsafe { RegisterRawInputDevices(&[device], size_of::<RAWINPUTDEVICE>() as u32) } {
         Ok(_) => Ok(()),

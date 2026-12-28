@@ -2,8 +2,6 @@
 
 TailHz is a Windows desktop app that shows how a mouse's polling rate affects the input your computer actually receives.
 
-> **Status:** in planning. The features below are not finished yet.
-
 ## What it's for
 
 A mouse reports its movement to the computer many times per second. This is its polling rate, measured in hertz (Hz). A 1000 Hz mouse can send up to 1000 reports per second, compared with 125 at 125 Hz.
@@ -14,14 +12,14 @@ TailHz makes that difference visible. Move your mouse to see each report as a do
 - Check that your mouse gets close to the rate you selected
 - See how dot spacing changes with the polling rate
 
-## Planned features
+## Features
 
-- **Mouse trail:** one single-pixel dot per mouse report, fading out over 1.5 seconds, with no connecting or made-up points
-- **Current rate:** the polling rate averaged over the last few reports
+- **Mouse trail:** one single-pixel dot per mouse movement report, fading out over 1.5 seconds, with no connecting or made-up points
+- **Current rate:** a rolling average over recent movement, excluding idle gaps
 - **Peak rate:** the highest averaged rate so far
-- **Rate chart:** the last few seconds, with an auto-scaling axis
-- **Freeze:** press Space to pause the screen, and again to resume
-- **Fullscreen:** a button for borderless fullscreen, and Esc to leave it
+- **Rate chart:** the last five seconds, with an auto-scaling axis
+- **Freeze:** press Space to pause the display, and again to resume
+- **Fullscreen:** use the button to toggle borderless fullscreen, and Esc to leave it
 
 ## How it works
 

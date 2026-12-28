@@ -4,8 +4,9 @@ use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 use eframe::egui;
+use windows::Win32::Foundation::HWND;
 
-use crate::capture::{self, Report, re_register};
+use crate::capture::{self, re_register, Report};
 use crate::chart::History;
 use crate::clock::Clock;
 use crate::draw;
@@ -15,6 +16,7 @@ use crate::trail::{Dot, Trail};
 
 pub struct TailHz {
     reports: Receiver<Report>,
+    capture_window: HWND,
     tracker: RateTracker,
     current: Option<f64>,
     trail: Trail,
@@ -26,8 +28,10 @@ pub struct TailHz {
 impl TailHz {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Result<Self, String> {
         cc.egui_ctx.set_theme(egui::Theme::Dark);
+        let (reports, capture_window) = capture::start()?;
         Ok(Self {
-            reports: capture::start()?,
+            reports,
+            capture_window,
             tracker: RateTracker::default(),
             current: None,
             trail: Trail::default(),
@@ -72,7 +76,9 @@ impl eframe::App for TailHz {
         // Re-register Raw Input when entering or exiting fullscreen to handle eframe taking over input
         if let Some(previous) = self.last_fullscreen.replace(fullscreen) {
             if fullscreen != previous {
-                let _ = re_register();
+                if let Err(error) = re_register(self.capture_window) {
+                    eprintln!("{error}");
+                }
             }
         }
         if fullscreen && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {

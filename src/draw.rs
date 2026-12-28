@@ -3,7 +3,7 @@
 use eframe::egui::{self, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Stroke, Vec2};
 
 use crate::chart::{History, SECONDS};
-use crate::trail::{Trail, opacity};
+use crate::trail::{opacity, Trail};
 
 const DOT_COLOR: Color32 = Color32::from_rgb(90, 220, 255);
 
@@ -16,16 +16,22 @@ pub fn dots(ctx: &egui::Context, painter: &Painter, trail: &Trail, now: f64) {
     // Top-left corner of the window in physical screen pixels.
     let origin_x = (window.min.x * scale).round();
     let origin_y = (window.min.y * scale).round();
+    let right = (window.max.x * scale).round();
+    let bottom = (window.max.y * scale).round();
     let mut mesh = Mesh::default();
     for dot in &trail.dots {
-        let min = Pos2::new(
-            (dot.x as f32 - origin_x) / scale,
-            (dot.y as f32 - origin_y) / scale,
-        );
+        let x = dot.x as f32;
+        let y = dot.y as f32;
+        if x < origin_x || x >= right || y < origin_y || y >= bottom {
+            continue;
+        }
+        let min = Pos2::new((x - origin_x) / scale, (y - origin_y) / scale);
         let color = DOT_COLOR.gamma_multiply(opacity(now - dot.born));
         mesh.add_colored_rect(Rect::from_min_size(min, Vec2::splat(1.0 / scale)), color);
     }
-    painter.add(mesh);
+    if !mesh.vertices.is_empty() {
+        painter.add(mesh);
+    }
 }
 
 /// Draws the rate history as a line with its Y axis maximum.
