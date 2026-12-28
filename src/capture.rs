@@ -2,9 +2,14 @@
 
 use std::ffi::c_void;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
 use std::thread;
 use std::time::Instant;
 
+use eframe::egui;
 use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::UI::Input::{
     GetRawInputData, RegisterRawInputDevices, HRAWINPUT, MOUSE_MOVE_ABSOLUTE, RAWINPUT,
@@ -19,19 +24,22 @@ use windows::Win32::UI::WindowsAndMessaging::{
 pub struct Report {
     /// When the report was read.
     pub time: Instant,
-    /// Cursor position in physical screen pixels.
+    /// OS cursor position sampled while handling this report, in physical screen pixels.
     pub x: i32,
     pub y: i32,
 }
 
 /// Starts the capture thread. Returns an error if Raw Input cannot be set up.
-pub fn start() -> std::result::Result<(Receiver<Report>, HWND), String> {
+pub fn start(
+    ctx: egui::Context,
+    paused: Arc<AtomicBool>,
+) -> std::result::Result<(Receiver<Report>, HWND), String> {
     let (report_tx, report_rx) = mpsc::channel();
     let (ready_tx, ready_rx) = mpsc::channel::<std::result::Result<isize, String>>();
     thread::spawn(move || match register() {
         Ok(hwnd) => {
             let _ = ready_tx.send(Ok(hwnd.0 as isize));
-            message_loop(&report_tx);
+            message_loop(&report_tx, &ctx, &paused);
         }
         Err(e) => {
             let _ = ready_tx.send(Err(format!("Raw Input setup failed: {e}")));
@@ -95,17 +103,18 @@ pub fn re_register(hwnd: HWND) -> std::result::Result<(), String> {
 }
 
 /// Blocks on the message queue, so each report is stamped as soon as it arrives.
-fn message_loop(tx: &Sender<Report>) {
+fn message_loop(tx: &Sender<Report>, ctx: &egui::Context, paused: &AtomicBool) {
     let mut msg = MSG::default();
     // SAFETY: `msg` is a valid, writable MSG for the whole loop.
     while unsafe { GetMessageW(&mut msg, None, 0, 0) }.0 > 0 {
-        if msg.message == WM_INPUT {
+        if msg.message == WM_INPUT && !paused.load(Ordering::Relaxed) {
             let time = Instant::now();
             let report = read_report(HRAWINPUT(msg.lParam.0 as *mut c_void), time);
             if let Some(report) = report {
                 if tx.send(report).is_err() {
                     return; // the app has closed
                 }
+                ctx.request_repaint();
             }
         }
         // SAFETY: `msg` was filled by GetMessageW. This lets Windows clean up WM_INPUT.
