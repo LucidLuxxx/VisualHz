@@ -56,6 +56,7 @@ impl RateTracker {
     }
 
     /// Forgets recent reports but keeps the peak. Used after unfreezing.
+    #[allow(dead_code)]
     pub fn restart(&mut self) {
         self.intervals.clear();
         self.total = Duration::ZERO;

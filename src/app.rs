@@ -56,7 +56,7 @@ impl eframe::App for TailHz {
         if space {
             self.clock.toggle(Instant::now());
             if !self.clock.is_frozen() {
-                self.tracker.restart();
+                self.tracker = RateTracker::default();
             }
         }
         self.receive();
