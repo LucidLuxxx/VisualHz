@@ -47,7 +47,7 @@ Libraries: `eframe` 0.38 (window and drawing), `windows` 0.101 (Raw Input).
 
 | File (in `src`) | Holds | Added in |
 | --- | --- | --- |
-| `main.rs` | window setup | 2a |
+| `main.rs` | capture loop prototype (no UI) | 2b |
 | `capture.rs` | `start()`, `Report { time, x, y }` | 2a |
 | `rate.rs` | `RateTracker`: `add`, `current`, `peak`, `restart` (3c) | 2b |
 | `app.rs` | `TailHz`: state, keys, per-frame update | 3a |
@@ -67,10 +67,10 @@ Libraries: `eframe` 0.38 (window and drawing), `windows` 0.101 (Raw Input).
 
 ## Progress
 
-- [ ] 1a Tools and project files
-- [ ] 1b Libraries and GitHub
-- [ ] 2a Raw Input prototype
-- [ ] 2b Averaged and peak rate
+- [x] 1a Tools and project files
+- [x] 1b Libraries and GitHub
+- [x] 2a Raw Input prototype
+- [x] 2b Averaged and peak rate
 - [ ] 2c Plan Check
 - [ ] 3a Window
 - [ ] 3b Dot trail
@@ -82,3 +82,5 @@ Libraries: `eframe` 0.38 (window and drawing), `windows` 0.101 (Raw Input).
 - [ ] 4b Release
 
 ## Change log
+
+2026-12-27: Phase 2c clippy fix applied to `rate.rs` (`.then()` → `.then_some()`). Source at Phase 2b state. Phases 3a+ unimplemented. Updated PLAN.md to reflect current progress per Rules #24.
