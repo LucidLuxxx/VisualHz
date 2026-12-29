@@ -92,7 +92,7 @@ pub fn debug_log_control(
                 toggle = true;
             }
             if !enabled {
-                ui.small("Logs performance data only; no mouse coordinates.");
+                ui.small("Logs performance data, raw mouse movement and cursor positions.");
             }
             if let Some(path) = path {
                 ui.label(path);

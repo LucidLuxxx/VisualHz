@@ -27,6 +27,11 @@ pub struct Report {
     /// OS cursor position sampled while handling this report, in physical screen pixels.
     pub x: i32,
     pub y: i32,
+    /// Raw movement from the report (`lLastX`, `lLastY`).
+    pub dx: i32,
+    pub dy: i32,
+    /// True if `dx` and `dy` are absolute positions rather than movement.
+    pub absolute: bool,
 }
 
 /// Starts the capture thread. Returns an error if Raw Input cannot be set up.
@@ -163,6 +168,9 @@ fn read_report(handle: HRAWINPUT, time: Instant) -> Option<Report> {
         time,
         x: point.x,
         y: point.y,
+        dx: mouse.lLastX,
+        dy: mouse.lLastY,
+        absolute: !relative,
     })
 }
 

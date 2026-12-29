@@ -27,11 +27,13 @@ Visual Hz reads mouse reports through Windows Raw Input, because ordinary cursor
 
 The desktop window uses eframe's Glow (OpenGL) renderer with VSync enabled. Each Raw Input report remains a separate dot; reports received between display refreshes are drawn on the next frame.
 
-Use **Start debug logging** in the bottom-left corner to record one-second performance summaries to `%LOCALAPPDATA%\VisualHz\debug.log`. The log includes frame timing, report counts, trail size, and window dimensions, but no mouse coordinates.
+Use **Start debug logging** in the bottom-left corner to record one-second performance summaries to `%LOCALAPPDATA%\VisualHz\debug.log`. The log includes frame timing, report counts, trail size, and window dimensions.
+
+The same button also writes `debug.reports.csv` in that folder, with one row per mouse report: time and gap in microseconds, raw movement (`dx`, `dy`), an absolute-input flag, and the cursor position. Times are when the app read the report, not when the mouse sent it. The file records your mouse movement and grows quickly at high polling rates, so log only short tests and check it before sharing. Each new logging session overwrites both files.
 
 A mouse only sends reports while it's moving, so **keep it moving** to get a meaningful reading. Idle gaps are left out of the average.
 
-Visual Hz only reads mouse input. It doesn't change your polling rate or any system setting, saves nothing, uses no network and needs no administrator rights. To change the polling rate, use your mouse's own software or onboard controls.
+Visual Hz only reads mouse input. It doesn't change your polling rate or any system setting, saves nothing unless you turn on debug logging, uses no network and needs no administrator rights. To change the polling rate, use your mouse's own software or onboard controls.
 
 ## Requirements
 

@@ -3,6 +3,8 @@ use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use crate::capture::Report;
+
 pub struct FrameMetrics {
     pub reports: usize,
     pub receive_ms: f64,
@@ -20,6 +22,10 @@ pub struct FrameMetrics {
 
 pub struct DebugLog {
     writer: BufWriter<File>,
+    /// One row per mouse report.
+    reports_writer: BufWriter<File>,
+    last_report: Option<Instant>,
+    report_error: Option<io::Error>,
     path: PathBuf,
     started: Instant,
     sample_started: Instant,
@@ -62,9 +68,18 @@ impl DebugLog {
             "cpu_ms is eframe-reported previous-frame CPU time, excluding VSync wait; draw_build_ms measures CPU trail mesh construction."
         )?;
         writer.flush()?;
+        let mut reports_writer = BufWriter::new(File::create(path.with_extension("reports.csv"))?);
+        writeln!(
+            reports_writer,
+            "time_us,gap_us,dx,dy,absolute,cursor_x,cursor_y"
+        )?;
+        reports_writer.flush()?;
         let now = Instant::now();
         Ok(Self {
             writer,
+            reports_writer,
+            last_report: None,
+            report_error: None,
             path,
             started: now,
             sample_started: now,
@@ -89,7 +104,42 @@ impl DebugLog {
         &self.path
     }
 
+    /// Adds one row to the per-report CSV. A write error is returned by the next
+    /// `record_frame`.
+    pub fn record_report(&mut self, report: &Report) {
+        // Reports read before logging started are left out.
+        let Some(time) = report.time.checked_duration_since(self.started) else {
+            return;
+        };
+        let gap = self
+            .last_report
+            .replace(report.time)
+            .map(|last| {
+                report
+                    .time
+                    .saturating_duration_since(last)
+                    .as_micros()
+                    .to_string()
+            })
+            .unwrap_or_default();
+        if let Err(error) = writeln!(
+            self.reports_writer,
+            "{},{gap},{},{},{},{},{}",
+            time.as_micros(),
+            report.dx,
+            report.dy,
+            u8::from(report.absolute),
+            report.x,
+            report.y
+        ) {
+            self.report_error = Some(error);
+        }
+    }
+
     pub fn record_frame(&mut self, metrics: FrameMetrics, now: Instant) -> io::Result<()> {
+        if let Some(error) = self.report_error.take() {
+            return Err(error);
+        }
         if let Some(previous) = self.last_frame.replace(now) {
             let interval_ms = now.duration_since(previous).as_secs_f64() * 1000.0;
             self.frame_interval_ms += interval_ms;
@@ -116,6 +166,10 @@ impl DebugLog {
     }
 
     pub fn finish(mut self) -> io::Result<()> {
+        if let Some(error) = self.report_error.take() {
+            return Err(error);
+        }
+        self.reports_writer.flush()?;
         self.write_sample(Instant::now())?;
         writeln!(
             self.writer,
@@ -160,6 +214,7 @@ impl DebugLog {
             latest.fullscreen
         )?;
         self.writer.flush()?;
+        self.reports_writer.flush()?;
         self.sample_started = now;
         self.frames = 0;
         self.frame_intervals = 0;
@@ -250,6 +305,31 @@ mod tests {
         assert!(contents.contains("visible_dots=80"));
         assert!(contents.contains("frame_ms_avg=1000.00 frame_ms_max=1800.00"));
         assert!(contents.contains("logging_stopped"));
+        fs::remove_file(path.with_extension("reports.csv")).unwrap();
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn writes_one_row_per_report() {
+        let path = std::env::temp_dir().join(format!("visualhz-rows-{}.log", std::process::id()));
+        let mut log = DebugLog::create(path.clone()).unwrap();
+        let start = log.started;
+        let report = |us| Report {
+            time: start + Duration::from_micros(us),
+            x: 10,
+            y: 20,
+            dx: 3,
+            dy: -4,
+            absolute: false,
+        };
+        log.record_report(&report(100));
+        log.record_report(&report(225));
+        log.finish().unwrap();
+
+        let csv = path.with_extension("reports.csv");
+        let contents = fs::read_to_string(&csv).unwrap();
+        assert!(contents.ends_with("100,,3,-4,0,10,20\n225,125,3,-4,0,10,20\n"));
+        fs::remove_file(csv).unwrap();
         fs::remove_file(path).unwrap();
     }
 }

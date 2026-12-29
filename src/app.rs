@@ -70,6 +70,9 @@ impl VisualHz {
         let mut received = 0;
         while let Ok(report) = self.reports.try_recv() {
             received += 1;
+            if let Some(logger) = &mut self.debug_log {
+                logger.record_report(&report);
+            }
             self.tracker.add(report.time);
             self.trail.add(Dot {
                 born: self.clock.seconds(report.time),
