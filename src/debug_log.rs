@@ -5,6 +5,11 @@ use std::time::{Duration, Instant};
 
 use crate::capture::Report;
 
+/// VSync is on unless `VISUALHZ_VSYNC=0` is set, which is for testing stutter.
+pub fn vsync_enabled() -> bool {
+    std::env::var("VISUALHZ_VSYNC").map_or(true, |value| value != "0")
+}
+
 pub struct FrameMetrics {
     pub reports: usize,
     pub receive_ms: f64,
@@ -58,10 +63,11 @@ impl DebugLog {
         let mut writer = BufWriter::new(file);
         writeln!(
             writer,
-            "VisualHz debug log; version={}; os={}; arch={}; renderer=Glow; vsync=true",
+            "VisualHz debug log; version={}; os={}; arch={}; renderer=Glow; vsync={}",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
-            std::env::consts::ARCH
+            std::env::consts::ARCH,
+            vsync_enabled()
         )?;
         writeln!(
             writer,

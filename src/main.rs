@@ -28,7 +28,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         renderer: eframe::Renderer::Glow,
         glow_options: eframe::egui_glow::GlowConfiguration {
-            vsync: true,
+            vsync: debug_log::vsync_enabled(),
             ..Default::default()
         },
         viewport: eframe::egui::ViewportBuilder::default()
