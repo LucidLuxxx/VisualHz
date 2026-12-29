@@ -8,10 +8,10 @@ use crate::trail::{opacity, Trail};
 const DOT_COLOR: Color32 = Color32::from_rgb(90, 220, 255);
 
 /// Draws every dot as exactly one physical pixel.
-pub fn dots(ctx: &egui::Context, painter: &Painter, trail: &Trail, now: f64) {
+pub fn dots(ctx: &egui::Context, painter: &Painter, trail: &Trail, now: f64) -> usize {
     let scale = ctx.pixels_per_point();
     let Some(window) = ctx.input(|i| i.viewport().inner_rect) else {
-        return;
+        return 0;
     };
     // Top-left corner of the window in physical screen pixels.
     let origin_x = (window.min.x * scale).round();
@@ -19,12 +19,14 @@ pub fn dots(ctx: &egui::Context, painter: &Painter, trail: &Trail, now: f64) {
     let right = (window.max.x * scale).round();
     let bottom = (window.max.y * scale).round();
     let mut mesh = Mesh::default();
+    let mut visible_dots = 0;
     for dot in &trail.dots {
         let x = dot.x as f32;
         let y = dot.y as f32;
         if x < origin_x || x >= right || y < origin_y || y >= bottom {
             continue;
         }
+        visible_dots += 1;
         let min = Pos2::new((x - origin_x) / scale, (y - origin_y) / scale);
         let color = DOT_COLOR.gamma_multiply(opacity(now - dot.born));
         mesh.add_colored_rect(Rect::from_min_size(min, Vec2::splat(1.0 / scale)), color);
@@ -32,6 +34,7 @@ pub fn dots(ctx: &egui::Context, painter: &Painter, trail: &Trail, now: f64) {
     if !mesh.vertices.is_empty() {
         painter.add(mesh);
     }
+    visible_dots
 }
 
 /// Draws the rate history as a line with its Y axis maximum.

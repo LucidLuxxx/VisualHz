@@ -33,13 +33,14 @@ pub struct Report {
 pub fn start(
     ctx: egui::Context,
     paused: Arc<AtomicBool>,
+    repaint_pending: Arc<AtomicBool>,
 ) -> std::result::Result<(Receiver<Report>, HWND), String> {
     let (report_tx, report_rx) = mpsc::channel();
     let (ready_tx, ready_rx) = mpsc::channel::<std::result::Result<isize, String>>();
     thread::spawn(move || match register() {
         Ok(hwnd) => {
             let _ = ready_tx.send(Ok(hwnd.0 as isize));
-            message_loop(&report_tx, &ctx, &paused);
+            message_loop(&report_tx, &ctx, &paused, &repaint_pending);
         }
         Err(e) => {
             let _ = ready_tx.send(Err(format!("Raw Input setup failed: {e}")));
@@ -103,7 +104,12 @@ pub fn re_register(hwnd: HWND) -> std::result::Result<(), String> {
 }
 
 /// Blocks on the message queue, so each report is stamped as soon as it arrives.
-fn message_loop(tx: &Sender<Report>, ctx: &egui::Context, paused: &AtomicBool) {
+fn message_loop(
+    tx: &Sender<Report>,
+    ctx: &egui::Context,
+    paused: &AtomicBool,
+    repaint_pending: &AtomicBool,
+) {
     let mut msg = MSG::default();
     // SAFETY: `msg` is a valid, writable MSG for the whole loop.
     while unsafe { GetMessageW(&mut msg, None, 0, 0) }.0 > 0 {
@@ -114,12 +120,18 @@ fn message_loop(tx: &Sender<Report>, ctx: &egui::Context, paused: &AtomicBool) {
                 if tx.send(report).is_err() {
                     return; // the app has closed
                 }
-                ctx.request_repaint();
+                if request_repaint_once(repaint_pending) {
+                    ctx.request_repaint();
+                }
             }
         }
         // SAFETY: `msg` was filled by GetMessageW. This lets Windows clean up WM_INPUT.
         unsafe { DispatchMessageW(&msg) };
     }
+}
+
+fn request_repaint_once(repaint_pending: &AtomicBool) -> bool {
+    !repaint_pending.swap(true, Ordering::Relaxed)
 }
 
 fn read_report(handle: HRAWINPUT, time: Instant) -> Option<Report> {
@@ -152,4 +164,19 @@ fn read_report(handle: HRAWINPUT, time: Instant) -> Option<Report> {
         x: point.x,
         y: point.y,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repaint_requests_coalesce_until_the_ui_drains_reports() {
+        let pending = AtomicBool::new(false);
+
+        assert!(request_repaint_once(&pending));
+        assert!(!request_repaint_once(&pending));
+        pending.store(false, Ordering::Relaxed);
+        assert!(request_repaint_once(&pending));
+    }
 }

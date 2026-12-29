@@ -5,6 +5,7 @@ mod app;
 mod capture;
 mod chart;
 mod clock;
+mod debug_log;
 mod draw;
 mod panel;
 mod rate;
@@ -26,6 +27,10 @@ fn main() -> eframe::Result {
 
     let options = eframe::NativeOptions {
         renderer: eframe::Renderer::Glow,
+        glow_options: eframe::egui_glow::GlowConfiguration {
+            vsync: true,
+            ..Default::default()
+        },
         viewport: eframe::egui::ViewportBuilder::default()
             .with_inner_size([1100.0, 700.0])
             .with_title("Visual Hz")

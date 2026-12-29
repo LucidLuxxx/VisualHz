@@ -69,3 +69,37 @@ pub fn controls(ctx: &egui::Context, frozen: bool, fullscreen: bool) {
             });
     }
 }
+
+pub fn debug_log_control(
+    ctx: &egui::Context,
+    enabled: bool,
+    path: Option<&str>,
+    error: Option<&str>,
+) -> bool {
+    let mut toggle = false;
+    let id = egui::Id::unique("debug_log_control");
+    egui::Area::new(id)
+        .anchor(Align2::LEFT_BOTTOM, [16.0, -48.0])
+        .show(ctx, |ui| {
+            if ui
+                .button(if enabled {
+                    "Stop debug logging"
+                } else {
+                    "Start debug logging"
+                })
+                .clicked()
+            {
+                toggle = true;
+            }
+            if !enabled {
+                ui.small("Logs performance data only; no mouse coordinates.");
+            }
+            if let Some(path) = path {
+                ui.label(path);
+            }
+            if let Some(error) = error {
+                ui.colored_label(Color32::LIGHT_RED, error);
+            }
+        });
+    toggle
+}
