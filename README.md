@@ -23,7 +23,7 @@ Visual Hz makes that difference visible. Move your mouse to see each report as a
 
 ## How it works
 
-To stop high polling rates from holding back screen updates, the window handles at most one ordinary mouse-move message every 4 ms. Raw Input reports are not affected.
+To stop high polling rates from holding back screen updates, the window handles at most one ordinary mouse-move message every 4 ms and repaints right away when it does. Raw Input reports are not affected.
 
 Visual Hz reads mouse reports through Windows Raw Input, because ordinary cursor movement events can merge several reports into one.
 

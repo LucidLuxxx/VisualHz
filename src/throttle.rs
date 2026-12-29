@@ -1,9 +1,9 @@
 //! Keeps a high polling rate mouse from starving window repaints.
 //!
-//! winit handles every queued message before Windows hands it `WM_PAINT`, which has
-//! the lowest priority. At 8000 Hz, mouse moves can keep arriving fast enough to
-//! hold frames back. The UI only needs the pointer for hover and clicks, so most
-//! moves can be dropped. Raw Input capture runs on its own thread and is unaffected.
+//! Windows hands out `WM_PAINT` only when no input is waiting. At 8000 Hz, mouse
+//! moves can keep arriving fast enough to hold frames back. The UI only needs the
+//! pointer for hover and clicks, so most moves are dropped, and each one passed on
+//! also forces a repaint. Raw Input capture runs on its own thread and is unaffected.
 
 use std::time::{Duration, Instant};
 

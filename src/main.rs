@@ -16,6 +16,7 @@ mod trail;
 use std::ffi::c_void;
 use std::time::Instant;
 
+use windows::Win32::Graphics::Gdi::{RedrawWindow, RDW_INVALIDATE, RDW_NOERASE, RDW_UPDATENOW};
 use windows::Win32::UI::WindowsAndMessaging::{MSG, WM_MOUSEMOVE};
 use winit::platform::windows::EventLoopBuilderExtWindows;
 
@@ -44,7 +45,24 @@ fn main() -> eframe::Result {
         let gap = now.saturating_duration_since(last_message);
         msg_stats::record(mouse_move, gap.as_micros() as u64);
         last_message = now;
-        mouse_move && throttle.should_drop(now)
+        if !mouse_move {
+            return false;
+        }
+        if throttle.should_drop(now) {
+            return true;
+        }
+        // Windows holds WM_PAINT back while input is waiting, so paint now instead.
+        // SAFETY: `msg.hwnd` is this thread's window, which just received the move.
+        // No rectangle or region is passed.
+        let _ = unsafe {
+            RedrawWindow(
+                Some(msg.hwnd),
+                None,
+                None,
+                RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE,
+            )
+        };
+        false
     };
 
     let options = eframe::NativeOptions {
