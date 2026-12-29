@@ -23,11 +23,11 @@ Visual Hz makes that difference visible. Move your mouse to see each report as a
 
 ## How it works
 
-To stop high polling rates from holding back screen updates, the window handles at most one ordinary mouse-move message every 4 ms and repaints right away when it does. Raw Input reports are not affected.
+To stop high polling rates from holding back screen updates, the app repaints once per monitor refresh while the mouse moves, and handles at most one ordinary mouse-move message every 4 ms. Raw Input reports are not affected.
 
 Visual Hz reads mouse reports through Windows Raw Input, because ordinary cursor movement events can merge several reports into one.
 
-The desktop window uses eframe's Glow (OpenGL) renderer with VSync enabled (set `VISUALHZ_VSYNC=0` before launching to turn it off when testing stutter). Each Raw Input report remains a separate dot; reports received between display refreshes are drawn on the next frame.
+The desktop window uses eframe's Glow (OpenGL) renderer with VSync enabled. Each Raw Input report remains a separate dot; reports received between display refreshes are drawn on the next frame.
 
 Use **Start debug logging** in the bottom-left corner to record one-second performance summaries to `%LOCALAPPDATA%\VisualHz\debug.log`. The log includes frame timing, report counts, trail size, and window dimensions.
 

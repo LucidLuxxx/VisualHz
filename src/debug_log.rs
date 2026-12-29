@@ -4,12 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use crate::capture::Report;
-use crate::msg_stats;
-
-/// VSync is on unless `VISUALHZ_VSYNC=0` is set, which is for testing stutter.
-pub fn vsync_enabled() -> bool {
-    std::env::var("VISUALHZ_VSYNC").map_or(true, |value| value != "0")
-}
+use crate::refresh;
 
 pub struct FrameMetrics {
     pub reports: usize,
@@ -64,11 +59,10 @@ impl DebugLog {
         let mut writer = BufWriter::new(file);
         writeln!(
             writer,
-            "VisualHz debug log; version={}; os={}; arch={}; renderer=Glow; vsync={}",
+            "VisualHz debug log; version={}; os={}; arch={}; renderer=Glow; vsync=true",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
-            std::env::consts::ARCH,
-            vsync_enabled()
+            std::env::consts::ARCH
         )?;
         writeln!(
             writer,
@@ -81,7 +75,6 @@ impl DebugLog {
             "time_us,gap_us,dx,dy,absolute,cursor_x,cursor_y"
         )?;
         reports_writer.flush()?;
-        msg_stats::take(); // drop counts from before logging
         let now = Instant::now();
         Ok(Self {
             writer,
@@ -198,10 +191,9 @@ impl DebugLog {
         if elapsed <= 0.0 {
             return Ok(());
         }
-        let stats = msg_stats::take();
-        write!(
+        writeln!(
             self.writer,
-            "elapsed_s={:.3} fps={:.1} reports_s={:.0} current_hz={} peak_hz={:.0} frame_ms_avg={} frame_ms_max={:.2} cpu_ms_avg={} cpu_ms_max={} receive_ms_avg={:.3} receive_ms_max={:.3} draw_build_ms_avg={:.3} draw_build_ms_max={:.3} dots={} visible_dots={} window_px={}x{} ppp={:.2} fullscreen={}",
+            "elapsed_s={:.3} fps={:.1} reports_s={:.0} current_hz={} peak_hz={:.0} frame_ms_avg={} frame_ms_max={:.2} cpu_ms_avg={} cpu_ms_max={} receive_ms_avg={:.3} receive_ms_max={:.3} draw_build_ms_avg={:.3} draw_build_ms_max={:.3} dots={} visible_dots={} window_px={}x{} ppp={:.2} fullscreen={} refresh_hz={}",
             now.duration_since(self.started).as_secs_f64(),
             self.frames as f64 / elapsed,
             self.reports as f64 / elapsed,
@@ -220,14 +212,8 @@ impl DebugLog {
             latest.window_width_px,
             latest.window_height_px,
             latest.pixels_per_point,
-            latest.fullscreen
-        )?;
-        writeln!(
-            self.writer,
-            " msgs_s={:.0} mouse_moves_s={:.0} msg_gap_ms_max={:.2}",
-            stats.messages as f64 / elapsed,
-            stats.mouse_moves as f64 / elapsed,
-            stats.max_gap_us as f64 / 1000.0
+            latest.fullscreen,
+            refresh::last_hz()
         )?;
         self.writer.flush()?;
         self.reports_writer.flush()?;

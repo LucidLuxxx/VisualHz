@@ -7,18 +7,21 @@ mod chart;
 mod clock;
 mod debug_log;
 mod draw;
-mod msg_stats;
 mod panel;
 mod rate;
+mod refresh;
 mod throttle;
 mod trail;
 
 use std::ffi::c_void;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use windows::Win32::Graphics::Gdi::{RedrawWindow, RDW_INVALIDATE, RDW_NOERASE, RDW_UPDATENOW};
 use windows::Win32::UI::WindowsAndMessaging::{MSG, WM_MOUSEMOVE};
 use winit::platform::windows::EventLoopBuilderExtWindows;
+
+/// Shortest time between two mouse moves passed on to the UI.
+const MOVE_INTERVAL: Duration = Duration::from_millis(4);
 
 fn main() -> eframe::Result {
     let icon = image::load_from_memory_with_format(
@@ -34,44 +37,40 @@ fn main() -> eframe::Result {
         height,
     };
 
-    let mut throttle = throttle::MoveThrottle::default();
-    let mut last_message = Instant::now();
+    let mut refresh = refresh::RefreshRate::default();
+    let mut repaints = throttle::Throttle::default();
+    let mut moves = throttle::Throttle::default();
     // Returning true stops winit from handling the message.
-    let drop_extra_moves = move |msg: *const c_void| {
+    let pace_window = move |msg: *const c_void| {
         // SAFETY: winit passes a pointer to the valid MSG it just received.
         let msg = unsafe { &*msg.cast::<MSG>() };
-        let now = Instant::now();
-        let mouse_move = msg.message == WM_MOUSEMOVE;
-        let gap = now.saturating_duration_since(last_message);
-        msg_stats::record(mouse_move, gap.as_micros() as u64);
-        last_message = now;
-        if !mouse_move {
+        if msg.message != WM_MOUSEMOVE {
             return false;
         }
-        if throttle.should_drop(now) {
-            return true;
+        let now = Instant::now();
+        if repaints.ready(now, refresh.repaint_interval(msg.hwnd, now)) {
+            // Windows holds WM_PAINT back while input is waiting, so paint now.
+            // SAFETY: `msg.hwnd` is this thread's window, which just received
+            // the move. No rectangle or region is passed.
+            let _ = unsafe {
+                RedrawWindow(
+                    Some(msg.hwnd),
+                    None,
+                    None,
+                    RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE,
+                )
+            };
         }
-        // Windows holds WM_PAINT back while input is waiting, so paint now instead.
-        // SAFETY: `msg.hwnd` is this thread's window, which just received the move.
-        // No rectangle or region is passed.
-        let _ = unsafe {
-            RedrawWindow(
-                Some(msg.hwnd),
-                None,
-                None,
-                RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE,
-            )
-        };
-        false
+        !moves.ready(now, MOVE_INTERVAL)
     };
 
     let options = eframe::NativeOptions {
         event_loop_builder: Some(Box::new(|builder| {
-            builder.with_msg_hook(drop_extra_moves);
+            builder.with_msg_hook(pace_window);
         })),
         renderer: eframe::Renderer::Glow,
         glow_options: eframe::egui_glow::GlowConfiguration {
-            vsync: debug_log::vsync_enabled(),
+            vsync: true,
             ..Default::default()
         },
         viewport: eframe::egui::ViewportBuilder::default()
