@@ -27,11 +27,6 @@ pub struct Report {
     /// OS cursor position sampled while handling this report, in physical screen pixels.
     pub x: i32,
     pub y: i32,
-    /// Raw movement from the report (`lLastX`, `lLastY`).
-    pub dx: i32,
-    pub dy: i32,
-    /// True if `dx` and `dy` are absolute positions rather than movement.
-    pub absolute: bool,
 }
 
 /// Starts the capture thread. Returns an error if Raw Input cannot be set up.
@@ -91,10 +86,8 @@ fn register() -> std::result::Result<HWND, String> {
     }
 }
 
-/// Re-registers Raw Input to ensure we continue receiving events in fullscreen mode.
-/// eframe takes over Raw Input handling when it enters fullscreen, so we need to re-register
-/// periodically to stay ahead of it. This function should be called from the main thread
-/// whenever the window state changes.
+/// Points Raw Input back at the capture window, in case the window library took it
+/// over. Called from the main thread when fullscreen is entered or left.
 pub fn re_register(hwnd: HWND) -> std::result::Result<(), String> {
     let device = RAWINPUTDEVICE {
         usUsagePage: 0x01, // generic desktop
@@ -168,9 +161,6 @@ fn read_report(handle: HRAWINPUT, time: Instant) -> Option<Report> {
         time,
         x: point.x,
         y: point.y,
-        dx: mouse.lLastX,
-        dy: mouse.lLastY,
-        absolute: !relative,
     })
 }
 

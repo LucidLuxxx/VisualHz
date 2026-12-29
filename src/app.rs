@@ -28,7 +28,7 @@ pub struct VisualHz {
     current: Option<f64>,
     trail: Trail,
     debug_log: Option<DebugLog>,
-    debug_log_error: Option<String>,
+    error: Option<String>,
     clock: Clock,
     history: History,
     last_fullscreen: Option<bool>,
@@ -53,7 +53,7 @@ impl VisualHz {
             current: None,
             trail: Trail::default(),
             debug_log: None,
-            debug_log_error: None,
+            error: None,
             clock: Clock::new(Instant::now()),
             history: History::default(),
             last_fullscreen: Some(false), // eframe starts in windowed mode
@@ -70,9 +70,6 @@ impl VisualHz {
         let mut received = 0;
         while let Ok(report) = self.reports.try_recv() {
             received += 1;
-            if let Some(logger) = &mut self.debug_log {
-                logger.record_report(&report);
-            }
             self.tracker.add(report.time);
             self.trail.add(Dot {
                 born: self.clock.seconds(report.time),
@@ -88,16 +85,16 @@ impl VisualHz {
     }
 
     fn toggle_debug_log(&mut self) {
-        self.debug_log_error = None;
+        self.error = None;
         if let Some(logger) = self.debug_log.take() {
             if let Err(error) = logger.finish() {
-                self.debug_log_error = Some(format!("Could not finish debug log: {error}"));
+                self.error = Some(format!("Could not finish debug log: {error}"));
             }
         } else {
             match DebugLog::start() {
                 Ok(logger) => self.debug_log = Some(logger),
                 Err(error) => {
-                    self.debug_log_error = Some(format!("Could not start debug log: {error}"));
+                    self.error = Some(format!("Could not start debug log: {error}"));
                 }
             }
         }
@@ -134,7 +131,7 @@ impl eframe::App for VisualHz {
         if let Some(previous) = self.last_fullscreen.replace(fullscreen) {
             if fullscreen != previous {
                 if let Err(error) = re_register(self.capture_window) {
-                    eprintln!("{error}");
+                    self.error = Some(error);
                 }
             }
         }
@@ -174,7 +171,7 @@ impl eframe::App for VisualHz {
             ui.ctx(),
             self.debug_log.is_some(),
             debug_path.as_deref(),
-            self.debug_log_error.as_deref(),
+            self.error.as_deref(),
         ) {
             self.toggle_debug_log();
         }
@@ -209,8 +206,7 @@ impl eframe::App for VisualHz {
             };
             if let Err(error) = logger.record_frame(metrics, Instant::now()) {
                 let message = format!("Debug log write failed: {error}");
-                eprintln!("{message}");
-                self.debug_log_error = Some(message);
+                self.error = Some(message);
                 self.debug_log = None;
             }
         }

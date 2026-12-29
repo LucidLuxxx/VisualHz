@@ -29,9 +29,7 @@ Visual Hz reads mouse reports through Windows Raw Input, because ordinary cursor
 
 The desktop window uses eframe's Glow (OpenGL) renderer with VSync enabled. Each Raw Input report remains a separate dot; reports received between display refreshes are drawn on the next frame.
 
-Use **Start debug logging** in the bottom-left corner to record one-second performance summaries to `%LOCALAPPDATA%\VisualHz\debug.log`. The log includes frame timing, report counts, trail size, and window dimensions.
-
-The same button also writes `debug.reports.csv` in that folder, with one row per mouse report: time and gap in microseconds, raw movement (`dx`, `dy`), an absolute-input flag, and the cursor position. Times are when the app read the report, not when the mouse sent it. The file records your mouse movement and grows quickly at high polling rates, so log only short tests and check it before sharing. Each new logging session overwrites both files.
+Use **Start debug logging** in the bottom-left corner to record one-second performance summaries to `%LOCALAPPDATA%\VisualHz\debug.log`. The log includes frame timing, report counts, trail size, and window dimensions, but no mouse coordinates.
 
 A mouse only sends reports while it's moving, so **keep it moving** to get a meaningful reading. Idle gaps are left out of the average.
 
@@ -41,12 +39,18 @@ Visual Hz only reads mouse input. It doesn't change your polling rate or any sys
 
 - Windows 11
 - A mouse
-- Rust (stable, MSVC toolchain) to build from source
 
-## Build and run
+## Install
 
-Once the source code is in place:
+1. Download `visualhz-setup.exe` from the [Releases page](https://github.com/LucidLuxxx/VisualHz/releases).
+2. Run it. The installer isn't code-signed, so Windows SmartScreen may warn you; choose **More info**, then **Run anyway**.
+
+## Build from source
+
+You need Rust (stable, MSVC toolchain).
 
 ```powershell
 cargo run --release
 ```
+
+To build the installer, install [Inno Setup](https://jrsoftware.org/isinfo.php), run `cargo build --release`, then compile `assets\visualhz.iss`. The result is `installer\visualhz-setup.exe`.

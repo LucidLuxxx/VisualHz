@@ -16,8 +16,11 @@ mod trail;
 use std::ffi::c_void;
 use std::time::{Duration, Instant};
 
+use windows::core::{w, HSTRING};
 use windows::Win32::Graphics::Gdi::{RedrawWindow, RDW_INVALIDATE, RDW_NOERASE, RDW_UPDATENOW};
-use windows::Win32::UI::WindowsAndMessaging::{MSG, WM_MOUSEMOVE};
+use windows::Win32::UI::WindowsAndMessaging::{
+    MessageBoxW, MB_ICONERROR, MB_OK, MSG, WM_MOUSEMOVE,
+};
 use winit::platform::windows::EventLoopBuilderExtWindows;
 
 /// Shortest time between two mouse moves passed on to the UI.
@@ -79,9 +82,26 @@ fn main() -> eframe::Result {
             .with_icon(icon),
         ..Default::default()
     };
-    eframe::run_native(
+    let result = eframe::run_native(
         "Visual Hz",
         options,
         Box::new(|cc| Ok(Box::new(app::VisualHz::new(cc)?))),
-    )
+    );
+    if let Err(error) = &result {
+        show_error(&format!("Visual Hz could not run.\n\n{error}"));
+    }
+    result
+}
+
+/// Release builds have no console, so errors are shown in a message box.
+fn show_error(message: &str) {
+    // SAFETY: both strings are null-terminated and outlive the call.
+    unsafe {
+        MessageBoxW(
+            None,
+            &HSTRING::from(message),
+            w!("Visual Hz"),
+            MB_OK | MB_ICONERROR,
+        );
+    }
 }
