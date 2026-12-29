@@ -7,6 +7,7 @@ mod chart;
 mod clock;
 mod debug_log;
 mod draw;
+mod msg_stats;
 mod panel;
 mod rate;
 mod throttle;
@@ -33,11 +34,17 @@ fn main() -> eframe::Result {
     };
 
     let mut throttle = throttle::MoveThrottle::default();
+    let mut last_message = Instant::now();
     // Returning true stops winit from handling the message.
     let drop_extra_moves = move |msg: *const c_void| {
         // SAFETY: winit passes a pointer to the valid MSG it just received.
         let msg = unsafe { &*msg.cast::<MSG>() };
-        msg.message == WM_MOUSEMOVE && throttle.should_drop(Instant::now())
+        let now = Instant::now();
+        let mouse_move = msg.message == WM_MOUSEMOVE;
+        let gap = now.saturating_duration_since(last_message);
+        msg_stats::record(mouse_move, gap.as_micros() as u64);
+        last_message = now;
+        mouse_move && throttle.should_drop(now)
     };
 
     let options = eframe::NativeOptions {

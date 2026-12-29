@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use crate::capture::Report;
+use crate::msg_stats;
 
 /// VSync is on unless `VISUALHZ_VSYNC=0` is set, which is for testing stutter.
 pub fn vsync_enabled() -> bool {
@@ -80,6 +81,7 @@ impl DebugLog {
             "time_us,gap_us,dx,dy,absolute,cursor_x,cursor_y"
         )?;
         reports_writer.flush()?;
+        msg_stats::take(); // drop counts from before logging
         let now = Instant::now();
         Ok(Self {
             writer,
@@ -196,7 +198,8 @@ impl DebugLog {
         if elapsed <= 0.0 {
             return Ok(());
         }
-        writeln!(
+        let stats = msg_stats::take();
+        write!(
             self.writer,
             "elapsed_s={:.3} fps={:.1} reports_s={:.0} current_hz={} peak_hz={:.0} frame_ms_avg={} frame_ms_max={:.2} cpu_ms_avg={} cpu_ms_max={} receive_ms_avg={:.3} receive_ms_max={:.3} draw_build_ms_avg={:.3} draw_build_ms_max={:.3} dots={} visible_dots={} window_px={}x{} ppp={:.2} fullscreen={}",
             now.duration_since(self.started).as_secs_f64(),
@@ -218,6 +221,13 @@ impl DebugLog {
             latest.window_height_px,
             latest.pixels_per_point,
             latest.fullscreen
+        )?;
+        writeln!(
+            self.writer,
+            " msgs_s={:.0} mouse_moves_s={:.0} msg_gap_ms_max={:.2}",
+            stats.messages as f64 / elapsed,
+            stats.mouse_moves as f64 / elapsed,
+            stats.max_gap_us as f64 / 1000.0
         )?;
         self.writer.flush()?;
         self.reports_writer.flush()?;
