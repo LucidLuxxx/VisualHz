@@ -3386,6 +3386,7 @@ dependencies = [
  "eframe",
  "image",
  "windows 0.101.0",
+ "winit",
  "winres",
 ]
 

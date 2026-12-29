@@ -9,7 +9,14 @@ mod debug_log;
 mod draw;
 mod panel;
 mod rate;
+mod throttle;
 mod trail;
+
+use std::ffi::c_void;
+use std::time::Instant;
+
+use windows::Win32::UI::WindowsAndMessaging::{MSG, WM_MOUSEMOVE};
+use winit::platform::windows::EventLoopBuilderExtWindows;
 
 fn main() -> eframe::Result {
     let icon = image::load_from_memory_with_format(
@@ -25,7 +32,18 @@ fn main() -> eframe::Result {
         height,
     };
 
+    let mut throttle = throttle::MoveThrottle::default();
+    // Returning true stops winit from handling the message.
+    let drop_extra_moves = move |msg: *const c_void| {
+        // SAFETY: winit passes a pointer to the valid MSG it just received.
+        let msg = unsafe { &*msg.cast::<MSG>() };
+        msg.message == WM_MOUSEMOVE && throttle.should_drop(Instant::now())
+    };
+
     let options = eframe::NativeOptions {
+        event_loop_builder: Some(Box::new(|builder| {
+            builder.with_msg_hook(drop_extra_moves);
+        })),
         renderer: eframe::Renderer::Glow,
         glow_options: eframe::egui_glow::GlowConfiguration {
             vsync: debug_log::vsync_enabled(),
